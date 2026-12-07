@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PUBG Mobile Leaderboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #0b0b0e;
+            --text-color: #ffffff;
+            --sub-text: #8e8e99;
+            --btn-bg: #1c1c24;
+            --btn-text: #ffffff;
+            --btn-border: #ffffff;
+            --btn-hover: #2c2c35;
+            --menu-bg: #16161c;
+            --podium-bg: #1a2e22;
+            --podium-text: #7ee09b;
+            --card-coral: #ff5e3a;
+            --row-border: #1f1f28;
+            --avatar-bg: #22222d;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            --glass-bg: rgba(25, 25, 36, 0.78);
+            --glass-border: rgba(255, 255, 255, 0.25);
+        }
+
+        body.light-theme {
+            --bg-color: #f3f4f8;
+            --text-color: #121217;
+            --sub-text: #5c5c6b;
+            --btn-bg: #ffffff;
+            --btn-text: #121217;
+            --btn-border: #d1d5db;
+            --btn-hover: #e5e7eb;
+            --menu-bg: #ffffff;
+            --podium-bg: #dcfce7;
+            --podium-text: #15803d;
+            --card-coral: #ff5e3a;
+            --row-border: #e2e4ec;
+            --avatar-bg: #e5e7eb;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            --glass-bg: rgba(255, 255, 255, 0.82);
+            --glass-border: rgba(0, 0, 0, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.25s, color 0.25s;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .icon-btn:hover { background-color: rgba(128, 128, 128, 0.14); }
+
+        .dropdown { position: relative; }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 42px;
+            background-color: var(--menu-bg);
+            border: 1px solid var(--row-border);
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            min-width: 190px;
+            overflow: hidden;
+            z-index: 100;
+        }
+
+        .dropdown-menu.show { display: flex; flex-direction: column; }
+
+        .menu-item {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            padding: 11px 15px;
+            text-align: left;
+            cursor: pointer;
+            font-size: 13.5px;
+            transition: background 0.2s;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .menu-item:hover, .menu-item.active {
+            background-color: rgba(128, 128, 128, 0.12);
+            font-weight: 700;
+        }
+        .welcome-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 18px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 50;
+        }
+
+        .brand-logo-text {
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+            color: var(--text-color);
+        }
+
+        #welcomeScreen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            text-align: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .open-btn {
+            background-color: var(--btn-bg);
+            color: var(--btn-text);
+            border: 1.5px solid var(--row-border);
+            border-radius: 14px;
+            padding: 16px 42px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: var(--shadow);
+        }
+        .open-btn:hover {
+            background-color: var(--btn-hover);
+            border-color: var(--text-color);
+            transform: scale(1.03);
+        }
+
+        .open-btn:active { transform: scale(0.98); }
+
+        #loadingScreen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            gap: 16px;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .loader-spinner {
+            width: 44px;
+            height: 44px;
+            border: 4px solid rgba(128, 128, 128, 0.2);
+            border-top-color: var(--card-coral);
+            border-radius: 50%;
+            animation: spin 0.85s linear infinite;
+        }
+
+        .loading-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--sub-text);
+            letter-spacing: 0.5px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        #leaderboardScreen {
+            display: none;
+            flex-direction: column;
+            width: 100%;
+            max-width: 460px;
+            margin: 0 auto;
+            padding: 18px 20px 30px;
+            animation: fadeIn 0.25s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .lb-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .lb-header-left { display: flex; align-items: center; gap: 10px; }
+        .back-btn { background: none; border: none; color: var(--text-color); font-size: 26px; font-weight: 600; cursor: pointer; padding: 2px 6px; line-height: 1; }
+        .lb-title { font-size: 20px; font-weight: 700; }
+        .lb-header-right { display: flex; align-items: center; gap: 4px; }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(5, 5, 8, 0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .pin-content {
+            background: var(--menu-bg);
+            padding: 24px 20px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 320px;
+            border: 1px solid var(--row-border);
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+        .guide-modal-box {
+            background: var(--menu-bg);
+            padding: 22px 20px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 380px;
+            border: 1px solid var(--row-border);
+            box-shadow: var(--shadow);
+            text-align: left;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .guide-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--row-border);
+        }
+
+        .guide-title {
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--text-color);
+        }
+
+        .guide-section-label {
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--card-coral);
+            letter-spacing: 0.6px;
+            margin-bottom: 8px;
+            margin-top: 12px;
+        }
+
+        .guide-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 13px;
+            line-height: 1.45;
+            color: var(--text-color);
+        }
+
+        .guide-list li {
+            background: var(--bg-color);
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--row-border);
+        }
+
+        .guide-blank-area {
+            min-height: 90px;
+            border: 1px dashed var(--row-border);
+            border-radius: 12px;
+            padding: 14px;
+            color: var(--sub-text);
+            font-size: 13px;
+        }
+
+        .pin-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+        .pin-sub { font-size: 12px; color: var(--sub-text); margin-bottom: 16px; }
+        .pin-input {
+            width: 100%;
+            background: var(--bg-color);
+            border: 1px solid var(--row-border);
+            color: var(--text-color);
+            padding: 12px;
+            font-size: 20px;
+            text-align: center;
+            border-radius: 10px;
+            letter-spacing: 6px;
+            margin-bottom: 14px;
+            outline: none;
+        }
+        .pin-input:focus { border-color: var(--card-coral); }
+        .pin-error { font-size: 11.5px; color: #f43f5e; margin-bottom: 10px; display: none; }
+        .pin-btn-row { display: flex; gap: 10px; margin-top: 14px; }
+        .pin-btn { flex: 1; padding: 10px; border-radius: 10px; border: none; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+        .pin-btn-cancel { background: var(--btn-bg); color: var(--text-color); border: 1px solid var(--row-border); }
+        .pin-btn-submit { background: var(--card-coral); color: white; }
+
+        .duo-avatars { display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+        .mini-avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            background-color: var(--avatar-bg); border: 2px solid var(--bg-color);
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; color: var(--sub-text);
+        }
+        .mini-avatar:last-child { margin-left: -8px; }
+        .ring-1st { border-color: #facc15 !important; }
+        .ring-2nd { border-color: #94a3b8 !important; }
+        .ring-3rd { border-color: #fb923c !important; }
+
+        body.mvp-mode .second-player,
+        body.compare-mode .podium,
+        body.compare-mode .rank-04-card,
+        body.history-mode .podium,
+        body.history-mode .rank-04-card { display: none !important; }
+
+        body.mvp-mode .mini-avatar:first-child { width: 40px; height: 40px; margin-left: 0; }
+        .podium {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            gap: 10px; margin-bottom: 18px; padding-top: 8px;
+        }
+        .podium-col { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+        .p-name { font-size: 11px; font-weight: 700; line-height: 1.25; min-height: 14px; color: var(--text-color); }
+        .p-points { font-size: 9.5px; color: var(--sub-text); margin-top: 2px; margin-bottom: 8px; min-height: 12px; }
+
+        .podium-bar {
+            width: 100%; background-color: var(--podium-bg); color: var(--podium-text);
+            border-radius: 12px; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; gap: 4px; font-size: 18px; font-weight: 700;
+            transition: height 0.4s ease;
+        }
+        .cup-gold { color: #facc15; }
+        .cup-silver { color: #94a3b8; }
+        .cup-bronze { color: #fb923c; }
+        .rank-04-card {
+            background: var(--card-coral); color: #ffffff; border-radius: 16px;
+            padding: 13px 14px; display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 10px; box-shadow: 0 6px 16px rgba(255, 94, 58, 0.3);
+        }
+        .rank-04-card .mini-avatar { border-color: #ff5e3a; background-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
+        .rank-04-card .rank-pts { color: rgba(255, 255, 255, 0.9); }
+        .rank-04-card .rank-num { color: rgba(255, 255, 255, 0.9); }
+        .rank-04-card .rank-name { color: #ffffff !important; }
+
+        #compareContainer {
+            display: none;
+            flex-direction: column;
+            gap: 14px;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .compare-selectors-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background-color: var(--menu-bg);
+            border: 1px solid var(--row-border);
+            border-radius: 16px;
+            padding: 14px;
+        }
+
+        .compare-select-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .compare-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background-color: var(--avatar-bg);
+            border: 2px solid var(--row-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--sub-text);
+        }
+        .compare-avatar.p1-ring { border-color: var(--podium-text); color: var(--podium-text); }
+        .compare-avatar.p2-ring { border-color: var(--card-coral); color: var(--card-coral); }
+
+        .player-select {
+            width: 100%;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--row-border);
+            padding: 9px 10px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-align: center;
+            outline: none;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .player-select:focus { border-color: var(--card-coral); }
+        .vs-pill {
+            background-color: var(--podium-bg);
+            color: var(--podium-text);
+            font-size: 11px;
+            font-weight: 800;
+            padding: 6px 10px;
+            border-radius: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .compare-leader-card {
+            background: var(--card-coral);
+            color: #ffffff;
+            border-radius: 16px;
+            padding: 13px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 6px 16px rgba(255, 94, 58, 0.28);
+        }
+        .leader-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .leader-label {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.85);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .leader-name {
+            font-size: 15px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .compare-stats-list {
+            background-color: var(--menu-bg);
+            border: 1px solid var(--row-border);
+            border-radius: 16px;
+            padding: 6px 14px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .compare-stat-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 13px 4px;
+            border-bottom: 1px solid var(--row-border);
+        }
+        .compare-stat-row:last-child { border-bottom: none; }
+
+        .c-stat-val {
+            flex: 1;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--sub-text);
+        }
+        .c-stat-val.left { text-align: left; }
+        .c-stat-val.right { text-align: right; }
+        .c-stat-val.win-green { color: var(--podium-text); font-weight: 800; }
+        .c-stat-val.win-coral { color: var(--card-coral); font-weight: 800; }
+
+        .c-stat-label {
+            flex: 1.4;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-color);
+        }
+
+        .compare-chart-wrapper {
+            background-color: var(--menu-bg);
+            border: 1px solid var(--row-border);
+            border-radius: 16px;
+            padding: 14px;
+            height: 245px;
+            position: relative;
+            overflow: visible;
+        }
+
+        .liquid-glass-popup {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -112%);
+            background: var(--glass-bg);
+            backdrop-filter: blur(18px) saturate(160%);
+            -webkit-backdrop-filter: blur(18px) saturate(160%);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            border-radius: 14px;
+            padding: 12px 16px;
+            text-align: center;
+            z-index: 80;
+            min-width: 145px;
+            pointer-events: auto;
+            animation: popGlass 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #compareGlassPopup {
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: popGlassCenter 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popGlass {
+            from { opacity: 0; transform: translate(-50%, -95%) scale(0.85); }
+            to { opacity: 1; transform: translate(-50%, -112%) scale(1); }
+        }
+
+        @keyframes popGlassCenter {
+            from { opacity: 0; transform: translate(-50%, -50%) scale(0.85); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+        .glass-center-name { font-size: 13px; font-weight: 800; color: var(--text-color); margin-bottom: 4px; }
+        .glass-center-stat { font-size: 12px; font-weight: 700; color: var(--podium-text); line-height: 1.35; }
+        .glass-center-kills { font-size: 12px; font-weight: 700; color: var(--card-coral); line-height: 1.35; }
+        .glass-center-match { font-size: 11px; font-weight: 700; color: var(--sub-text); margin-top: 3px; }
+        .glass-close {
+            margin-top: 6px; background: rgba(128, 128, 128, 0.2); border: 1px solid var(--glass-border);
+            color: var(--text-color); padding: 2px 10px; border-radius: 6px; font-size: 9.5px; cursor: pointer; font-weight: 600;
+        }
+        .history-tabs {
+            display: none; background: var(--menu-bg); border: 1px solid var(--row-border);
+            border-radius: 12px; padding: 4px; margin-bottom: 14px; gap: 6px;
+        }
+        .history-tab-btn {
+            flex: 1; background: none; border: none; color: var(--sub-text);
+            padding: 10px; border-radius: 9px; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .history-tab-btn.active {
+            background: var(--card-coral); color: #ffffff;
+            box-shadow: 0 2px 10px rgba(255, 94, 58, 0.35);
+        }
+
+        .history-player-item {
+            background: var(--menu-bg);
+            border: 1px solid var(--row-border);
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: border-color 0.2s ease;
+        }
+        .history-player-item:hover { border-color: var(--card-coral); }
+        
+        .history-left-group { display: flex; align-items: center; gap: 12px; }
+
+        .premium-icon-badge {
+            width: 40px; height: 40px; border-radius: 12px;
+            background-color: var(--avatar-bg); border: 1px solid var(--row-border);
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .badge-player { color: var(--card-coral); }
+        .badge-team { color: var(--podium-text); }
+
+        .history-names-stack { display: flex; flex-direction: column; gap: 2px; }
+        .history-name-line { font-size: 14px; font-weight: 700; color: var(--text-color); }
+        .history-sub-line { font-size: 11px; color: var(--sub-text); }
+
+        #graphContainer { display: none; flex-direction: column; gap: 15px; position: relative; }
+        .graph-back-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+        
+        .chart-header-title { display: flex; flex-direction: column; gap: 2px; }
+        .chart-main-name { font-size: 16px; font-weight: 800; color: var(--text-color); line-height: 1.2; }
+
+        .chart-wrapper {
+            background-color: var(--menu-bg); border: 1px solid var(--row-border);
+            border-radius: 16px; padding: 16px; position: relative; width: 100%; height: 310px;
+            overflow: visible;
+        }
+
+        .glass-match-title { font-size: 10.5px; font-weight: 700; color: #ff5e3a; margin-bottom: 1px; line-height: 1.25; }
+        .glass-match-kills { font-size: 19px; font-weight: 800; color: var(--podium-text); margin-top: 2px; line-height: 1.1; }
+
+        .rank-list { display: flex; flex-direction: column; }
+        .rank-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 6px; border-bottom: 1px solid var(--row-border); }
+        .rank-row:last-child { border-bottom: none; }
+        .rank-left { display: flex; align-items: center; gap: 12px; }
+        .rank-num { font-size: 15px; font-weight: 700; width: 22px; color: var(--sub-text); }
+        .duo-avatars.inline { margin-bottom: 0; }
+        .rank-info { display: flex; flex-direction: column; gap: 1px; }
+        .rank-name { font-size: 13px; font-weight: 700; line-height: 1.25; color: var(--text-color); }
+        .rank-pts { font-size: 10.5px; color: var(--sub-text); margin-top: 2px; }
+
+        .crown-white { color: var(--text-color); }
+        .crown-pink { color: #f43f5e; }
+        .empty-state-msg {
+            text-align: center;
+            color: var(--sub-text);
+            font-size: 13px;
+            padding: 24px 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="pinModal" class="modal-overlay">
+        <div class="pin-content">
+            <div class="pin-title" id="pinModalTitle">Protected Section</div>
+            <div class="pin-sub">Enter 4-digit secret code to unlock</div>
+            <input type="password" id="pinInput" class="pin-input" maxlength="4" inputmode="numeric" placeholder="••••">
+            <div id="pinError" class="pin-error">Incorrect code! Try again.</div>
+            <div class="pin-btn-row">
+                <button class="pin-btn pin-btn-cancel" onclick="closePinModal()">Cancel</button>
+                <button class="pin-btn pin-btn-submit" onclick="verifyPin()">Unlock</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="welcomeGuideModal" class="modal-overlay">
+        <div class="guide-modal-box">
+            <div class="guide-header">
+                <span class="guide-title">How to Play</span>
+                <button class="icon-btn" onclick="closeModal('welcomeGuideModal')" style="padding:4px;">&#10005;</button>
+            </div>
+            <div id="welcomeGuideBody" class="guide-blank-area"></div>
+        </div>
+    </div>
+
+    <div id="lbGuideModal" class="modal-overlay">
+        <div class="guide-modal-box">
+            <div class="guide-header">
+                <span class="guide-title">How to Play</span>
+                <button class="icon-btn" onclick="closeModal('lbGuideModal')" style="padding:4px;">&#10005;</button>
+            </div>
+            <div class="guide-section-label">Points</div>
+            <ul class="guide-list">
+                <li><strong>WWCD:</strong> 10 points</li>
+                <li><strong>Per kill:</strong> 2 points</li>
+                <li><strong>Top 2:</strong> 6 points</li>
+                <li><strong>Top 3:</strong> 4 points</li>
+            </ul>
+            <div class="guide-section-label">Note</div>
+            <ul class="guide-list">
+                <li>If any team teams up: <strong>-15 points</strong></li>
+                <li>If teams are tied after 12 matches: <strong>there will be a WOW match</strong></li>
+                <li>If a team does not show up at the time announced in the group: <strong>the match will still happen and that team will get 0 points</strong></li>
+            </ul>
+        </div>
+    </div>
+    <div id="welcomeScreen">
+        <div class="welcome-header">
+            <div class="brand-logo-text">PUBG Mobile</div>
+            <div class="dropdown">
+                <button id="welcomeDotsBtn" class="icon-btn" title="Menu">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                        <circle cx="12" cy="5" r="2"/>
+                        <circle cx="12" cy="12" r="2"/>
+                        <circle cx="12" cy="19" r="2"/>
+                    </svg>
+                </button>
+                <div id="welcomeMenu" class="dropdown-menu">
+                    <button class="menu-item" id="themeToggleBtn">
+                        <span>Appearance</span>
+                        <span id="themeLabelText" style="font-size:11.5px; color:var(--card-coral); font-weight:700;">Dark</span>
+                    </button>
+                    <button class="menu-item" id="welcomeHowToPlayBtn">
+                        <span>How to Play</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <button class="open-btn" onclick="openLeaderboard()">
+            <span>Open</span>
+        </button>
+    </div>
+
+    <div id="loadingScreen">
+        <div class="loader-spinner"></div>
+        <div id="loadingText" class="loading-text">Loading Rankings...</div>
+    </div>
+    <div id="leaderboardScreen">
+        <div class="lb-header">
+            <div class="lb-header-left">
+                <button class="back-btn" onclick="backToWelcome()" title="Back" style="font-size: 22px; margin-right: 4px;">&#8249;</button>
+                <h1 id="lbTitle" class="lb-title">Team Points</h1>
+            </div>
+
+            <div class="lb-header-right">
+                <button id="guideBtn" class="icon-btn" title="How to Play" onclick="openModal('lbGuideModal')">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                </button>
+
+                <div class="dropdown">
+                    <button id="lbDotsBtn" class="icon-btn" title="Switch Ranking">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                            <circle cx="12" cy="5" r="2"/>
+                            <circle cx="12" cy="12" r="2"/>
+                            <circle cx="12" cy="19" r="2"/>
+                        </svg>
+                    </button>
+                    <div id="lbMenu" class="dropdown-menu">
+                        <button class="menu-item mode-option active" data-mode="team-points">Team Points</button>
+                        <button class="menu-item mode-option" data-mode="team-kills">
+                            <span>Team Kills</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--sub-text);">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                        </button>
+                        <button class="menu-item mode-option" data-mode="mvp">
+                            <span>MVP</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--sub-text);">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                        </button>
+                        <button class="menu-item mode-option" data-mode="wwcd">
+                            <span>WWCD</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--sub-text);">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                        </button>
+                        <button class="menu-item mode-option" data-mode="compare">
+                            <span>Compare Players</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--sub-text);">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                        </button>
+                        <button class="menu-item mode-option" data-mode="history" id="historyMenuBtn">
+                            <span>History</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--sub-text);">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="historyTabs" class="history-tabs">
+            <button id="tabPlayerBtn" class="history-tab-btn active" onclick="switchHistoryTab('player')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                Player
+            </button>
+            <button id="tabTeamBtn" class="history-tab-btn" onclick="switchHistoryTab('team')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+                Team
+            </button>
+        </div>
+
+        <div class="podium">
+            <div class="podium-col">
+                <div class="duo-avatars">
+                    <div class="mini-avatar ring-3rd"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg></div>
+                    <div class="mini-avatar second-player ring-3rd"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg></div>
+                </div>
+                <div class="p-name" id="name-3-p1">--</div>
+                <div class="p-name second-player" id="name-3-p2">--</div>
+                <div id="stat3" class="p-points">0 points</div>
+                <div id="bar3" class="podium-bar" style="height: 35px;">
+                    <svg class="cup-bronze" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+                    <span>3</span>
+                </div>
+            </div>
+
+            <div class="podium-col">
+                <div class="duo-avatars">
+                    <div class="mini-avatar ring-2nd"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg></div>
+                    <div class="mini-avatar second-player ring-2nd"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg></div>
+                </div>
+                <div class="p-name" id="name-2-p1">--</div>
+                <div class="p-name second-player" id="name-2-p2">--</div>
+                <div id="stat2" class="p-points">0 points</div>
+                <div id="bar2" class="podium-bar" style="height: 35px;">
+                    <svg class="cup-silver" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+                    <span>2</span>
+                </div>
+            </div>
+
+            <div class="podium-col">
+                <div class="duo-avatars">
+                    <div class="mini-avatar ring-1st"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg></div>
+                    <div class="mini-avatar second-player ring-1st"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg></div>
+                </div>
+                <div class="p-name" id="name-1-p1">--</div>
+                <div class="p-name second-player" id="name-1-p2">--</div>
+                <div id="stat1" class="p-points">0 points</div>
+                <div id="bar1" class="podium-bar" style="height: 35px;">
+                    <svg class="cup-gold" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+                    <span>1</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="rank-04-card">
+            <div class="rank-left">
+                <span class="rank-num">04</span>
+                <div class="duo-avatars inline">
+                    <div class="mini-avatar"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg></div>
+                    <div class="mini-avatar second-player"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg></div>
+                </div>
+                <div class="rank-info">
+                    <span class="rank-name" id="name-4-p1">--</span>
+                    <span class="rank-name second-player" id="name-4-p2">--</span>
+                    <span class="rank-pts" id="stat4">0 points</span>
+                </div>
+            </div>
+            <svg class="crown-white" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
+        </div>
+        <div id="compareContainer">
+            <div class="compare-selectors-row">
+                <div class="compare-select-col">
+                    <div class="compare-avatar p1-ring"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg></div>
+                    <select id="selectPlayer1" class="player-select" onchange="updatePlayerComparison()"></select>
+                </div>
+                <div class="vs-pill">VS</div>
+                <div class="compare-select-col">
+                    <div class="compare-avatar p2-ring"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg></div>
+                    <select id="selectPlayer2" class="player-select" onchange="updatePlayerComparison()"></select>
+                </div>
+            </div>
+
+            <div class="compare-leader-card">
+                <div class="leader-info">
+                    <span class="leader-label" id="cmpBannerLabel">Kill Leader</span>
+                    <span class="leader-name" id="cmpBannerName">--</span>
+                </div>
+                <svg class="crown-white" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
+            </div>
+
+            <div class="compare-stats-list">
+                <div class="compare-stat-row">
+                    <span id="cmpP1Kills" class="c-stat-val left">0</span>
+                    <span class="c-stat-label">Total Kills</span>
+                    <span id="cmpP2Kills" class="c-stat-val right">0</span>
+                </div>
+                <div class="compare-stat-row">
+                    <span id="cmpP1Points" class="c-stat-val left">0</span>
+                    <span class="c-stat-label">Team Points</span>
+                    <span id="cmpP2Points" class="c-stat-val right">0</span>
+                </div>
+                <div class="compare-stat-row">
+                    <span id="cmpP1Avg" class="c-stat-val left">0.0</span>
+                    <span class="c-stat-label">Avg Kills / Match</span>
+                    <span id="cmpP2Avg" class="c-stat-val right">0.0</span>
+                </div>
+                <div class="compare-stat-row">
+                    <span id="cmpP1Wwcd" class="c-stat-val left">0</span>
+                    <span class="c-stat-label">WWCD Wins</span>
+                    <span id="cmpP2Wwcd" class="c-stat-val right">0</span>
+                </div>
+            </div>
+
+            <div class="compare-chart-wrapper">
+                <canvas id="compareChartCanvas"></canvas>
+                <div id="compareGlassPopup" class="liquid-glass-popup">
+                    <div class="glass-center-name" id="cmpGlassName">--</div>
+                    <div class="glass-center-stat" id="cmpGlassPoints">Points: 0</div>
+                    <div class="glass-center-kills" id="cmpGlassKills">Kills: 0</div>
+                    <div class="glass-center-match" id="cmpGlassMatch">Match 1</div>
+                    <button class="glass-close" onclick="closeCompareGlass()">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="rank-list" id="rankListContainer"></div>
+        
+        <div id="graphContainer">
+            <div class="graph-back-row">
+                <button class="back-btn" onclick="backToHistoryList()" style="font-size: 22px;">&#8249;</button>
+                <div id="selectedEntityTitleContainer" class="chart-header-title">
+                    <span id="chartLine1" class="chart-main-name">--</span>
+                </div>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="performanceChart"></canvas>
+                <div id="liquidGlassPopup" class="liquid-glass-popup">
+                    <div class="glass-match-title" id="glassMatchTitle">--</div>
+                    <div class="glass-match-kills" id="glassMatchValue">0</div>
+                    <button class="glass-close" onclick="closeGlassPopup()">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // GOOGLE SHEETS PUBLISHED CSV PLACEHOLDERS (PASTE YOUR CSV URLS BELOW)
+        // =========================================================================
+        const TEAMS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTY9uXNQZLu_ThMxAOALAqYSs3Diq7_Nv5JjYxjUTjXVEvWfeLCOyyzl3wJMLyizpTbqtwDlniyBM6R/pub?gid=0&single=true&output=csv";
+        const MATCHES_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTY9uXNQZLu_ThMxAOALAqYSs3Diq7_Nv5JjYxjUTjXVEvWfeLCOyyzl3wJMLyizpTbqtwDlniyBM6R/pub?gid=1&single=true&output=csv";
+        // =========================================================================
+
+        const SECTION_PINS = {
+            "team-kills": "2643",
+            "mvp": "5431",
+            "compare": "0616",
+            "wwcd": "8706",
+            "history": "5130"
+        };
+
+        const SECTION_TITLES = {
+            "team-points": "Team Points",
+            "team-kills": "Team Kills",
+            "mvp": "MVP",
+            "wwcd": "WWCD",
+            "compare": "Compare Players",
+            "history": "History"
+        };
+
+        let pendingMode = null;
+
+        const welcomeScreen = document.getElementById('welcomeScreen');
+        const loadingScreen = document.getElementById('loadingScreen');
+        const loadingText = document.getElementById('loadingText');
+        const leaderboardScreen = document.getElementById('leaderboardScreen');
+        const welcomeDotsBtn = document.getElementById('welcomeDotsBtn');
+        const welcomeMenu = document.getElementById('welcomeMenu');
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const themeLabelText = document.getElementById('themeLabelText');
+        const welcomeHowToPlayBtn = document.getElementById('welcomeHowToPlayBtn');
+        const lbDotsBtn = document.getElementById('lbDotsBtn');
+        const lbMenu = document.getElementById('lbMenu');
+        const modeOptions = document.querySelectorAll('.mode-option');
+        const lbTitle = document.getElementById('lbTitle');
+        const historyTabs = document.getElementById('historyTabs');
+        const tabPlayerBtn = document.getElementById('tabPlayerBtn');
+        const tabTeamBtn = document.getElementById('tabTeamBtn');
+        const pinModal = document.getElementById('pinModal');
+        const pinModalTitle = document.getElementById('pinModalTitle');
+        const pinInput = document.getElementById('pinInput');
+        const pinError = document.getElementById('pinError');
+        const rankListContainer = document.getElementById('rankListContainer');
+        const compareContainer = document.getElementById('compareContainer');
+        const compareGlassPopup = document.getElementById('compareGlassPopup');
+        const graphContainer = document.getElementById('graphContainer');
+        const chartLine1 = document.getElementById('chartLine1');
+        const liquidGlassPopup = document.getElementById('liquidGlassPopup');
+        const glassMatchTitle = document.getElementById('glassMatchTitle');
+        const glassMatchValue = document.getElementById('glassMatchValue');
+
+        // Default fallback structure supporting 7 teams
+        let teamsData = [
+            { id: 1, player1: "Team 1 P1", player2: "Team 1 P2", "team-points": 0, "team-kills": 0, wwcd: 0, p1_kills: 0, p2_kills: 0, teamRaw: Array(12).fill(0), p1Raw: Array(12).fill(0), p2Raw: Array(12).fill(0) },
+            { id: 2, player1: "Team 2 P1", player2: "Team 2 P2", "team-points": 0, "team-kills": 0, wwcd: 0, p1_kills: 0, p2_kills: 0, teamRaw: Array(12).fill(0), p1Raw: Array(12).fill(0), p2Raw: Array(12).fill(0) },
+            { id: 3, player1: "Team 3 P1", player2: "Team 3 P2", "team-points": 0, "team-kills": 0, wwcd: 0, p1_kills: 0, p2_kills: 0, teamRaw: Array(12).fill(0), p1Raw: Array(12).fill(0), p2Raw: Array(12).fill(0) },
+            { id: 4, player1: "Team 4 P1", player2: "Team 4 P2", "team-points": 0, "team-kills": 0, wwcd: 0, p1_kills: 0, p2_kills: 0, teamRaw: Array(12).fill(0), p1Raw: Array(12).fill(0), p2Raw: Array(12).fill(0) },
+            { id: 5, player1: "Team 5 P1", player2: "Team 5 P2", "team-points": 0, "team-kills": 0, wwcd: 0, p1_kills: 0, p2_kills: 0, teamRaw: Array(12).fill(0), p1Raw: Array(12).fill(0), p2Raw: Array(12).fill(0) },
+            { id: 6, player1: "Team 6 P1", player2: "Team 6 P2", "team-points": 0, "team-kills": 0, wwcd: 0, p1_kills: 0, p2_kills: 0, teamRaw: Array(12).fill(0), p1Raw: Array(12).fill(0), p2Raw: Array(12).fill(0) },
+            { id: 7, player1: "Team 7 P1", player2: "Team 7 P2", "team-points": 0, "team-kills": 0, wwcd: 0, p1_kills: 0, p2_kills: 0, teamRaw: Array(12).fill(0), p1Raw: Array(12).fill(0), p2Raw: Array(12).fill(0) }
+        ];
+
+        let playersProfiles = [];
+        let playerHistoryData = {};
+        let teamHistoryData = {};
+        let currentMode = 'team-points';
+        let currentHistorySubMode = 'player';
+        let chartInstance = null;
+        let compareChartInstance = null;
+        let loadingTimer = null;
+        function parseCSV(text) {
+            const lines = text.trim().split(/\r?\n/);
+            if (lines.length < 2) return [];
+            const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, '').toLowerCase());
+            return lines.slice(1).map(line => {
+                const values = [];
+                let cur = '', inQuotes = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') { inQuotes = !inQuotes; }
+                    else if (ch === ',' && !inQuotes) { values.push(cur.trim()); cur = ''; }
+                    else { cur += ch; }
+                }
+                values.push(cur.trim());
+                const obj = {};
+                headers.forEach((h, idx) => { obj[h] = (values[idx] || '').replace(/^"|"$/g, '').trim(); });
+                return obj;
+            });
+        }
+
+        async function loadSheetData() {
+            if (!TEAMS_CSV_URL.startsWith('http') || !MATCHES_CSV_URL.startsWith('http')) {
+                initTournamentData();
+                return;
+            }
+            try {
+                const cacheBuster = `_t=${Date.now()}`;
+                const tUrl = TEAMS_CSV_URL + (TEAMS_CSV_URL.includes('?') ? '&' : '?') + cacheBuster;
+                const mUrl = MATCHES_CSV_URL + (MATCHES_CSV_URL.includes('?') ? '&' : '?') + cacheBuster;
+
+                const [teamsRes, matchesRes] = await Promise.all([fetch(tUrl), fetch(mUrl)]);
+                if (!teamsRes.ok || !matchesRes.ok) throw new Error('Failed to fetch CSV');
+
+                const teamsRows = parseCSV(await teamsRes.text());
+                const matchesRows = parseCSV(await matchesRes.text());
+
+                if (teamsRows.length > 0) {
+                    const teamMap = {};
+                    teamsRows.forEach(r => {
+                        const tid = Number(r.id);
+                        if (!tid) return;
+                        teamMap[tid] = {
+                            id: tid,
+                            player1: r.player1 || `Team ${tid} P1`,
+                            player2: r.player2 || `Team ${tid} P2`,
+                            "team-points": Number(r.team_points) || 0,
+                            "team-kills": Number(r.team_kills) || 0,
+                            wwcd: Number(r.wwcd) || 0,
+                            p1_kills: Number(r.p1_kills) || 0,
+                            p2_kills: Number(r.p2_kills) || 0,
+                            teamRaw: Array(12).fill(0),
+                            p1Raw: Array(12).fill(0),
+                            p2Raw: Array(12).fill(0)
+                        };
+                    });
+
+                    matchesRows.forEach(m => {
+                        const tid = Number(m.team_id);
+                        const mIdx = Number(m.match_no) - 1;
+                        if (teamMap[tid] && mIdx >= 0 && mIdx < 12) {
+                            teamMap[tid].teamRaw[mIdx] = Number(m.team_pts) || 0;
+                            teamMap[tid].p1Raw[mIdx] = Number(m.p1_kills) || 0;
+                            teamMap[tid].p2Raw[mIdx] = Number(m.p2_kills) || 0;
+                        }
+                    });
+
+                    teamsData = Object.values(teamMap);
+                }
+            } catch (err) {
+                console.warn('Using fallback teamsData due to CSV load issue:', err);
+            }
+            initTournamentData();
+            if (leaderboardScreen.style.display === 'flex') {
+                renderLeaderboard();
+            }
+        }
+
+        welcomeDotsBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            welcomeMenu.classList.toggle('show');
+        });
+
+        themeToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.body.classList.toggle('light-theme');
+            const isLight = document.body.classList.contains('light-theme');
+            themeLabelText.textContent = isLight ? 'Light' : 'Dark';
+            welcomeMenu.classList.remove('show');
+        });
+
+        welcomeHowToPlayBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            welcomeMenu.classList.remove('show');
+            openModal('welcomeGuideModal');
+        });
+
+        function openModal(id) {
+            document.getElementById(id).style.display = 'flex';
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+        function initTournamentData() {
+            let matchLabels = [];
+            for (let m = 1; m <= 12; m++) { matchLabels.push(`M${m}`); }
+            playersProfiles = [];
+            playerHistoryData = {};
+            teamHistoryData = {};
+
+            const nameCount = {};
+            teamsData.forEach(t => {
+                if (t.player1) nameCount[t.player1] = (nameCount[t.player1] || 0) + 1;
+                if (t.player2) nameCount[t.player2] = (nameCount[t.player2] || 0) + 1;
+            });
+
+            teamsData.forEach(t => {
+                let tKey = `${t.id}`;
+                let tRaw = t.teamRaw || Array(12).fill(0);
+                teamHistoryData[tKey] = {
+                    id: t.id, matches: matchLabels, raw: tRaw,
+                    p1: t.player1 || '--', p2: t.player2 || '--'
+                };
+
+                let p1Id = `${t.id}_p1`;
+                let p1Display = (nameCount[t.player1] > 1) ? `${t.player1} (${t.player2})` : (t.player1 || '--');
+                let p1Raw = t.p1Raw || Array(12).fill(0);
+
+                playersProfiles.push({
+                    id: p1Id, name: t.player1 || '--', displayName: p1Display, partner: t.player2 || '--',
+                    kills: t.p1_kills || 0, teamPoints: t["team-points"] || 0, wwcd: t.wwcd || 0,
+                    matchesCount: 12, rawKills: p1Raw, teamRaw: tRaw
+                });
+                playerHistoryData[p1Id] = {
+                    id: p1Id, name: t.player1 || '--', displayName: p1Display,
+                    partner: t.player2 || '--', matches: matchLabels, raw: p1Raw
+                };
+
+                let p2Id = `${t.id}_p2`;
+                let p2Display = (nameCount[t.player2] > 1) ? `${t.player2} (${t.player1})` : (t.player2 || '--');
+                let p2Raw = t.p2Raw || Array(12).fill(0);
+
+                playersProfiles.push({
+                    id: p2Id, name: t.player2 || '--', displayName: p2Display, partner: t.player1 || '--',
+                    kills: t.p2_kills || 0, teamPoints: t["team-points"] || 0, wwcd: t.wwcd || 0,
+                    matchesCount: 12, rawKills: p2Raw, teamRaw: tRaw
+                });
+                playerHistoryData[p2Id] = {
+                    id: p2Id, name: t.player2 || '--', displayName: p2Display,
+                    partner: t.player1 || '--', matches: matchLabels, raw: p2Raw
+                };
+            });
+            populateCompareDropdowns();
+        }
+
+        function populateCompareDropdowns() {
+            const sel1 = document.getElementById('selectPlayer1');
+            const sel2 = document.getElementById('selectPlayer2');
+            if (!sel1 || !sel2) return;
+            sel1.innerHTML = ''; sel2.innerHTML = '';
+
+            playersProfiles.forEach((p) => {
+                let opt1 = document.createElement('option'); opt1.value = p.id; opt1.textContent = p.displayName; sel1.appendChild(opt1);
+                let opt2 = document.createElement('option'); opt2.value = p.id; opt2.textContent = p.displayName; sel2.appendChild(opt2);
+            });
+            if (playersProfiles.length >= 3) { sel1.selectedIndex = 0; sel2.selectedIndex = 2; }
+            else if (playersProfiles.length === 2) { sel1.selectedIndex = 0; sel2.selectedIndex = 1; }
+        }
+
+        function updatePlayerComparison() {
+            closeCompareGlass();
+            const p1Id = document.getElementById('selectPlayer1').value;
+            const p2Id = document.getElementById('selectPlayer2').value;
+            const p1 = playersProfiles.find(p => p.id === p1Id);
+            const p2 = playersProfiles.find(p => p.id === p2Id);
+            const bannerLabel = document.getElementById('cmpBannerLabel');
+            const bannerName = document.getElementById('cmpBannerName');
+
+            if (!p1 || !p2) return;
+
+            if (p1.kills > p2.kills) {
+                bannerLabel.textContent = `Leads by +${p1.kills - p2.kills} Kills`;
+                bannerName.textContent = p1.displayName;
+            } else if (p2.kills > p1.kills) {
+                bannerLabel.textContent = `Leads by +${p2.kills - p1.kills} Kills`;
+                bannerName.textContent = p2.displayName;
+            } else {
+                bannerLabel.textContent = "Equal Kills";
+                bannerName.textContent = `${p1.displayName} & ${p2.displayName}`;
+            }
+
+            const elP1Kills = document.getElementById('cmpP1Kills');
+            const elP2Kills = document.getElementById('cmpP2Kills');
+            elP1Kills.textContent = p1.kills; elP2Kills.textContent = p2.kills;
+            highlightWinner(elP1Kills, elP2Kills, p1.kills, p2.kills);
+
+            const elP1Pts = document.getElementById('cmpP1Points');
+            const elP2Pts = document.getElementById('cmpP2Points');
+            elP1Pts.textContent = p1.teamPoints; elP2Pts.textContent = p2.teamPoints;
+            highlightWinner(elP1Pts, elP2Pts, p1.teamPoints, p2.teamPoints);
+
+            const avg1 = (p1.kills / p1.matchesCount).toFixed(1);
+            const avg2 = (p2.kills / p2.matchesCount).toFixed(1);
+            const elP1Avg = document.getElementById('cmpP1Avg');
+            const elP2Avg = document.getElementById('cmpP2Avg');
+            elP1Avg.textContent = avg1; elP2Avg.textContent = avg2;
+            highlightWinner(elP1Avg, elP2Avg, parseFloat(avg1), parseFloat(avg2));
+
+            const elP1Wwcd = document.getElementById('cmpP1Wwcd');
+            const elP2Wwcd = document.getElementById('cmpP2Wwcd');
+            elP1Wwcd.textContent = p1.wwcd; elP2Wwcd.textContent = p2.wwcd;
+            highlightWinner(elP1Wwcd, elP2Wwcd, p1.wwcd, p2.wwcd);
+
+            renderCompareChart(p1, p2);
+        }
+
+        function highlightWinner(el1, el2, val1, val2) {
+            el1.classList.remove('win-green', 'win-coral');
+            el2.classList.remove('win-green', 'win-coral');
+            if (val1 > val2) el1.classList.add('win-green');
+            else if (val2 > val1) el2.classList.add('win-coral');
+        }
+
+        function closeCompareGlass() {
+            if (compareGlassPopup) compareGlassPopup.style.display = 'none';
+        }
+
+        function renderCompareChart(p1, p2) {
+            const canvas = document.getElementById('compareChartCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (compareChartInstance) {
+                compareChartInstance.destroy();
+                compareChartInstance = null;
+            }
+            let cumKills1 = [], sumK1 = 0, cumPts1 = [], sumP1 = 0;
+            p1.rawKills.forEach((k, idx) => { sumK1 += k; cumKills1.push(sumK1); sumP1 += (p1.teamRaw[idx] || 0); cumPts1.push(sumP1); });
+
+            let cumKills2 = [], sumK2 = 0, cumPts2 = [], sumP2 = 0;
+            p2.rawKills.forEach((k, idx) => { sumK2 += k; cumKills2.push(sumK2); sumP2 += (p2.teamRaw[idx] || 0); cumPts2.push(sumP2); });
+
+            let labels = []; for (let i = 1; i <= 12; i++) labels.push(`M${i}`);
+
+            compareChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: p1.displayName, data: cumKills1, borderColor: '#7ee09b', backgroundColor: 'rgba(126, 224, 155, 0.1)', borderWidth: 2.5, tension: 0.3, pointRadius: 4.5, pointHoverRadius: 7, pointBackgroundColor: '#ffffff', pointBorderColor: '#7ee09b' },
+                        { label: p2.displayName, data: cumKills2, borderColor: '#ff5e3a', backgroundColor: 'rgba(255, 94, 58, 0.1)', borderWidth: 2.5, tension: 0.3, pointRadius: 4.5, pointHoverRadius: 7, pointBackgroundColor: '#ffffff', pointBorderColor: '#ff5e3a' }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true, labels: { color: '#8e8e99', font: { size: 11, weight: 'bold' }, boxWidth: 12 } },
+                        tooltip: { enabled: false }
+                    },
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const el = elements[0];
+                            const dsIndex = el.datasetIndex;
+                            const index = el.index;
+                            const selectedPlayer = dsIndex === 0 ? p1 : p2;
+                            const ptsVal = dsIndex === 0 ? cumPts1[index] : cumPts2[index];
+                            const killsVal = dsIndex === 0 ? cumKills1[index] : cumKills2[index];
+
+                            document.getElementById('cmpGlassName').textContent = selectedPlayer.displayName;
+                            document.getElementById('cmpGlassPoints').textContent = `Points: ${ptsVal}`;
+                            document.getElementById('cmpGlassKills').textContent = `Kills: ${killsVal}`;
+                            document.getElementById('cmpGlassMatch').textContent = `Match ${index + 1}`;
+
+                            compareGlassPopup.style.left = '50%';
+                            compareGlassPopup.style.top = '50%';
+                            compareGlassPopup.style.transform = 'translate(-50%, -50%)';
+                            compareGlassPopup.style.display = 'block';
+                        }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(128, 128, 128, 0.1)' }, ticks: { color: '#8e8e99', font: { size: 10 } } },
+                        y: { beginAtZero: true, title: { display: true, text: 'Cumulative Kills', color: '#8e8e99', font: { size: 10 } }, grid: { color: 'rgba(128, 128, 128, 0.12)' }, ticks: { color: '#8e8e99', font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        loadSheetData();
+
+        function triggerLoading(labelText, callback) {
+            if (loadingTimer) clearTimeout(loadingTimer);
+            welcomeScreen.style.display = 'none';
+            leaderboardScreen.style.display = 'none';
+            loadingText.textContent = labelText || 'Loading...';
+            loadingScreen.style.display = 'flex';
+
+            loadingTimer = setTimeout(() => {
+                loadingScreen.style.display = 'none';
+                leaderboardScreen.style.display = 'flex';
+                if (typeof callback === 'function') callback();
+            }, 1000);
+        }
+
+        function openLeaderboard() {
+            loadSheetData();
+            triggerLoading('Loading Rankings...', () => {
+                renderLeaderboard();
+            });
+        }
+        function backToWelcome() {
+            if (loadingTimer) clearTimeout(loadingTimer);
+            loadingScreen.style.display = 'none';
+            leaderboardScreen.style.display = 'none';
+            welcomeScreen.style.display = 'flex';
+            graphContainer.style.display = 'none';
+            compareContainer.style.display = 'none';
+            rankListContainer.style.display = 'flex';
+            historyTabs.style.display = 'none';
+            document.body.classList.remove('history-mode', 'mvp-mode', 'compare-mode');
+            modeOptions.forEach(opt => opt.classList.remove('active'));
+            document.querySelector('.mode-option[data-mode="team-points"]').classList.add('active');
+            currentMode = 'team-points';
+            lbTitle.textContent = 'Team Points';
+        }
+
+        lbDotsBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            lbMenu.classList.toggle('show');
+        });
+
+        window.addEventListener('click', (e) => {
+            if (!e.target.closest('.dropdown')) {
+                lbMenu.classList.remove('show');
+                welcomeMenu.classList.remove('show');
+            }
+            if (e.target.classList.contains('modal-overlay')) {
+                e.target.style.display = 'none';
+            }
+        });
+
+        pinInput.addEventListener('keyup', (e) => { if (e.key === 'Enter') verifyPin(); });
+        function closePinModal() { pinModal.style.display = 'none'; pendingMode = null; }
+
+        function openPinPrompt(modeKey) {
+            pendingMode = modeKey;
+            pinModalTitle.textContent = `Locked: ${SECTION_TITLES[modeKey] || 'Protected'}`;
+            pinInput.value = '';
+            pinError.style.display = 'none';
+            pinModal.style.display = 'flex';
+            pinInput.focus();
+        }
+
+        function verifyPin() {
+            if (!pendingMode) return;
+            const expectedCode = SECTION_PINS[pendingMode];
+            if (pinInput.value === expectedCode) {
+                const targetMode = pendingMode;
+                closePinModal();
+                activateMode(targetMode);
+            } else {
+                pinError.style.display = 'block';
+                pinInput.value = '';
+                pinInput.focus();
+            }
+        }
+
+        function activateMode(selectedMode) {
+            const optionName = SECTION_TITLES[selectedMode] || 'Rankings';
+            triggerLoading(`Loading ${optionName}...`, () => {
+                modeOptions.forEach(opt => {
+                    opt.classList.toggle('active', opt.dataset.mode === selectedMode);
+                });
+                currentMode = selectedMode;
+                historyTabs.style.display = 'none';
+                document.body.classList.remove('mvp-mode', 'compare-mode', 'history-mode');
+                lbTitle.textContent = optionName;
+
+                if (currentMode === 'mvp') document.body.classList.add('mvp-mode');
+                else if (currentMode === 'compare') document.body.classList.add('compare-mode');
+                else if (currentMode === 'history') {
+                    currentHistorySubMode = 'player';
+                    document.body.classList.add('history-mode');
+                    historyTabs.style.display = 'flex';
+                    tabPlayerBtn.classList.add('active');
+                    tabTeamBtn.classList.remove('active');
+                }
+                renderLeaderboard();
+            });
+        }
+
+        function switchHistoryTab(subMode) {
+            currentHistorySubMode = subMode;
+            const label = subMode === 'player' ? 'Loading Player History...' : 'Loading Team History...';
+            triggerLoading(label, () => {
+                if (subMode === 'player') {
+                    tabPlayerBtn.classList.add('active');
+                    tabTeamBtn.classList.remove('active');
+                } else {
+                    tabTeamBtn.classList.add('active');
+                    tabPlayerBtn.classList.remove('active');
+                }
+                renderLeaderboard();
+            });
+        }
+
+        modeOptions.forEach(option => {
+            option.addEventListener('click', () => {
+                const selectedMode = option.dataset.mode;
+                lbMenu.classList.remove('show');
+                if (SECTION_PINS[selectedMode]) {
+                    openPinPrompt(selectedMode);
+                } else {
+                    activateMode(selectedMode);
+                }
+            });
+        });
+
+        function showPerformanceGraph(entityId, type) {
+            rankListContainer.style.display = 'none';
+            historyTabs.style.display = 'none';
+            graphContainer.style.display = 'flex';
+            liquidGlassPopup.style.display = 'none';
+
+            const isTeam = (type === 'team');
+            const unitLabel = isTeam ? 'Cumulative Points' : 'Cumulative Kills';
+            const lineColor = isTeam ? '#7ee09b' : '#ff5e3a';
+            const fillColor = isTeam ? 'rgba(126, 224, 155, 0.16)' : 'rgba(255, 94, 58, 0.16)';
+
+            let sourceData;
+            if (isTeam) {
+                let tObj = teamHistoryData[entityId]; sourceData = tObj;
+                chartLine1.innerHTML = `<span>${tObj.p1}</span><br><span>${tObj.p2}</span>`;
+            } else {
+                let pObj = playerHistoryData[entityId]; sourceData = pObj;
+                chartLine1.innerHTML = `<span>${pObj.displayName}</span>`;
+            }
+
+            let rawList = sourceData ? sourceData.raw : [];
+            let matchesList = sourceData ? sourceData.matches : [];
+            let cumulativeValues = []; let runningTotal = 0;
+            rawList.forEach(val => { runningTotal += Number(val) || 0; cumulativeValues.push(runningTotal); });
+
+            const canvas = document.getElementById('performanceChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: matchesList,
+                    datasets: [{
+                        label: unitLabel, data: cumulativeValues, borderColor: lineColor, backgroundColor: fillColor,
+                        borderWidth: 2.8, fill: true, tension: 0.3, pointRadius: 5.5, pointHoverRadius: 8.5,
+                        pointBackgroundColor: '#ffffff', pointBorderColor: lineColor, pointBorderWidth: 2.5
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const el = elements[0];
+                            const index = el.index;
+                            const matchName = matchesList[index];
+                            const totalVal = cumulativeValues[index];
+
+                            if (isTeam) {
+                                let tObj = teamHistoryData[entityId];
+                                glassMatchTitle.innerHTML = `<span style="font-weight:800;">${tObj.p1}</span><br><span style="font-weight:800;">${tObj.p2}</span><br><span style="font-weight:700; color:#ff5e3a;">${matchName}</span>`;
+                            } else {
+                                let pObj = playerHistoryData[entityId];
+                                glassMatchTitle.innerHTML = `<span style="font-weight:800;">${pObj.displayName}</span><br><span style="font-weight:700; color:#ff5e3a;">${matchName}</span>`;
+                            }
+                            glassMatchValue.textContent = totalVal;
+
+                            const dotX = el.element.x + 16;
+                            const dotY = el.element.y + 16;
+                            const wrapperWidth = canvas.parentElement.clientWidth;
+                            const clampedX = Math.max(70, Math.min(wrapperWidth - 70, dotX));
+                            liquidGlassPopup.style.left = `${clampedX}px`;
+
+                            if (dotY < 105) {
+                                liquidGlassPopup.style.top = `${dotY + 14}px`;
+                                liquidGlassPopup.style.transform = 'translate(-50%, 0%)';
+                            } else {
+                                liquidGlassPopup.style.top = `${dotY}px`;
+                                liquidGlassPopup.style.transform = 'translate(-50%, -115%)';
+                            }
+                            liquidGlassPopup.style.display = 'block';
+                        }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: 'Matches (12 Matches)', color: '#8e8e99', font: { size: 11, weight: 'bold' } }, grid: { color: 'rgba(128, 128, 128, 0.1)' }, ticks: { color: '#8e8e99', font: { size: 10, weight: '600' } } },
+                        y: { beginAtZero: true, title: { display: true, text: unitLabel, color: '#8e8e99', font: { size: 11, weight: 'bold' } }, grid: { color: 'rgba(128, 128, 128, 0.12)' }, ticks: { color: '#8e8e99', font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        function closeGlassPopup() { liquidGlassPopup.style.display = 'none'; }
+        function backToHistoryList() {
+            liquidGlassPopup.style.display = 'none'; graphContainer.style.display = 'none';
+            historyTabs.style.display = 'flex'; rankListContainer.style.display = 'flex';
+        }
+
+        function renderLeaderboard() {
+            rankListContainer.innerHTML = '';
+            graphContainer.style.display = 'none';
+            compareContainer.style.display = 'none';
+            liquidGlassPopup.style.display = 'none';
+            rankListContainer.style.display = 'flex';
+
+            if (currentMode === 'mvp') {
+                let sortedPlayers = [...playersProfiles].sort((a, b) => b.kills - a.kills);
+                for (let i = 1; i <= 3; i++) {
+                    let p = sortedPlayers[i - 1] || { displayName: '--', kills: 0 };
+                    document.getElementById(`name-${i}-p1`).textContent = p.displayName;
+                    document.getElementById(`stat${i}`).textContent = `${p.kills} kills`;
+                }
+                let p4 = sortedPlayers[3] || { displayName: '--', kills: 0 };
+                document.getElementById(`name-4-p1`).textContent = p4.displayName;
+                document.getElementById(`stat4`).textContent = `${p4.kills} kills`;
+
+                let maxVal = Math.max(sortedPlayers[0]?.kills || 1, sortedPlayers[1]?.kills || 1, sortedPlayers[2]?.kills || 1, 1);
+                for (let i = 1; i <= 3; i++) {
+                    let val = sortedPlayers[i - 1]?.kills || 0;
+                    document.getElementById(`bar${i}`).style.height = Math.max(35, Math.round((val / maxVal) * 165)) + 'px';
+                }
+
+                for (let i = 4; i < sortedPlayers.length; i++) {
+                    let p = sortedPlayers[i];
+                    let rankNum = (i + 1 < 10 ? '0' : '') + (i + 1);
+                    rankListContainer.innerHTML += `
+                        <div class="rank-row">
+                            <div class="rank-left">
+                                <span class="rank-num">${rankNum}</span>
+                                <div class="mini-avatar"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg></div>
+                                <div class="rank-info">
+                                    <span class="rank-name">${p.displayName}</span>
+                                    <span class="rank-pts">${p.kills} kills</span>
+                                </div>
+                            </div>
+                            <svg class="crown-pink" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
+                        </div>`;
+                }
+            } else if (currentMode === 'compare') {
+                rankListContainer.style.display = 'none';
+                compareContainer.style.display = 'flex';
+                updatePlayerComparison();
+            } else if (currentMode === 'history') {
+                const keys = currentHistorySubMode === 'player' ? Object.keys(playerHistoryData) : Object.keys(teamHistoryData);
+                if (currentHistorySubMode === 'player') {
+                    keys.forEach(pId => {
+                        let pObj = playerHistoryData[pId];
+                        rankListContainer.innerHTML += `
+                            <div class="history-player-item" onclick="showPerformanceGraph('${pId}', 'player')">
+                                <div class="history-left-group">
+                                    <div class="premium-icon-badge badge-player">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                                    </div>
+                                    <div class="history-names-stack">
+                                        <span class="history-name-line">${pObj.displayName}</span>
+                                        <span class="history-sub-line">Partner: ${pObj.partner}</span>
+                                    </div>
+                                </div>
+                                <span style="font-size: 13px; color: var(--card-coral); font-weight: 600;">Chart &#8250;</span>
+                            </div>`;
+                    });
+                } else {
+                    keys.forEach(tId => {
+                        let tObj = teamHistoryData[tId];
+                        rankListContainer.innerHTML += `
+                            <div class="history-player-item" onclick="showPerformanceGraph('${tId}', 'team')">
+                                <div class="history-left-group">
+                                    <div class="premium-icon-badge badge-team">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                                    </div>
+                                    <div class="history-names-stack">
+                                        <span class="history-name-line">${tObj.p1}</span>
+                                        <span class="history-name-line">${tObj.p2}</span>
+                                    </div>
+                                </div>
+                                <span style="font-size: 13px; color: var(--podium-text); font-weight: 600;">Chart &#8250;</span>
+                            </div>`;
+                    });
+                }
+            } else {
+                let unit = 'points';
+                if (currentMode === 'team-kills') unit = 'kills';
+                if (currentMode === 'wwcd') unit = 'WWCD';
+
+                let sortedTeams = [...teamsData].sort((a, b) => (Number(b[currentMode]) || 0) - (Number(a[currentMode]) || 0));
+
+                for (let i = 1; i <= 4; i++) {
+                    let team = sortedTeams[i - 1] || { player1: '--', player2: '--', [currentMode]: 0 };
+                    let val = Number(team[currentMode]) || 0;
+
+                    if (i <= 3) {
+                        document.getElementById(`name-${i}-p1`).textContent = team.player1 || '--';
+                        document.getElementById(`name-${i}-p2`).textContent = team.player2 || '--';
+                        document.getElementById(`stat${i}`).textContent = `${val} ${unit}`;
+                    } else {
+                        document.getElementById(`name-4-p1`).textContent = team.player1 || '--';
+                        document.getElementById(`name-4-p2`).textContent = team.player2 || '--';
+                        document.getElementById(`stat4`).textContent = `${val} ${unit}`;
+                    }
+                }
+
+                let maxVal = Math.max(Number(sortedTeams[0]?.[currentMode]) || 1, Number(sortedTeams[1]?.[currentMode]) || 1, Number(sortedTeams[2]?.[currentMode]) || 1, 1);
+                for (let i = 1; i <= 3; i++) {
+                    let val = Number(sortedTeams[i - 1]?.[currentMode]) || 0;
+                    document.getElementById(`bar${i}`).style.height = Math.max(35, Math.round((val / maxVal) * 165)) + 'px';
+                }
+
+                for (let i = 4; i < sortedTeams.length; i++) {
+                    let team = sortedTeams[i];
+                    let rankNum = (i + 1 < 10 ? '0' : '') + (i + 1);
+                    let val = Number(team[currentMode]) || 0;
+
+                    rankListContainer.innerHTML += `
+                        <div class="rank-row">
+                            <div class="rank-left">
+                                <span class="rank-num">${rankNum}</span>
+                                <div class="duo-avatars inline">
+                                    <div class="mini-avatar"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg></div>
+                                    <div class="mini-avatar second-player"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg></div>
+                                </div>
+                                <div class="rank-info">
+                                    <span class="rank-name">${team.player1 || '--'}</span>
+                                    <span class="rank-name second-player">${team.player2 || '--'}</span>
+                                    <span class="rank-pts">${val} ${unit}</span>
+                                </div>
+                            </div>
+                            <svg class="crown-pink" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
+                        </div>`;
+                }
+            }
+        }
+    </script>
+</body>
+</html>
